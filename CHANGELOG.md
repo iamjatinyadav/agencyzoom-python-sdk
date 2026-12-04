@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+### Fixed
+- `AmsPolicy.tag_names` accepts a list of tag names, as AgencyZoom returns it
+  (`customers.list_ams_policies`). Before, the tags were dropped to `None` with a warning.
+
 ## [0.3.0] - 2026-11-13
 
 ### Added

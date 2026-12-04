@@ -67,6 +67,8 @@ FIELD_TYPE_OVERRIDES: dict[tuple[str, str], tuple[str, str]] = {
     ("AlrapptsSummary", "status"): ("Union[int, List[int]]", "Returned as a single integer."),
     ("Note", "attr"): ("Union[Dict[str, Any], List[Any]]", "Returned as [] when empty."),
     ("WrittenPolicy", "tagNames"): ("Union[str, List[str]]", "Returned as a list of tag names."),
+    # Verified 2026-12-04: AMS policies send tags as a list too, like written policies.
+    ("AmsPolicy", "tagNames"): ("Union[str, List[str]]", "Returned as a list of tag names."),
     ("ServiceTicketDetail", "createdBy"): ("str", "Returned as the user's display name."),
     ("ServiceTicketDetail", "modifiedBy"): ("str", "Returned as the user's display name."),
     ("ServiceTicketDetail", "dueDate"): ("str", 'Returned as a date string, "YYYY-MM-DD".'),

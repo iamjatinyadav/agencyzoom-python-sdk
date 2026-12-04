@@ -3412,8 +3412,8 @@ class AmsPolicy(AgencyZoomModel):
     """Date when the insurance coverage begins and the policy becomes active, typically in YYYY-MM-DD format Example: ``2019-01-01``."""
     expiry_date: Optional[str] = Field(default=None, alias="expiryDate")
     """Date when the insurance coverage ends and the policy expires, typically in YYYY-MM-DD format unless renewed Example: ``2020-01-01``."""
-    tag_names: Optional[str] = Field(default=None, alias="tagNames")
-    """Comma-separated list of descriptive tags or labels attached to this policy for categorization, filtering, and organizational purposes"""
+    tag_names: Optional[Union[str, List[str]]] = Field(default=None, alias="tagNames")
+    """Comma-separated list of descriptive tags or labels attached to this policy for categorization, filtering, and organizational purposes. In practice: returned as a list of tag names."""
     standard_product_line_id: OptInt = Field(default=None, alias="standardProductLineId")
     """standardProductLineId is the policy type id that defined in pulse account."""
     external_system: Optional[str] = Field(default=None, alias="externalSystem")

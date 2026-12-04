@@ -345,6 +345,11 @@ class TestResponses:
                 lambda c: c.customers.list_policies(1)[0].tag_names,
                 id="policy-tag-list",
             ),
+            pytest.param(
+                "get", "/v1/api/customers/1/ams-policies", [{"id": 1, "tagNames": ["VIP", "Win-back"]}],
+                lambda c: c.customers.list_ams_policies(1)[0].tag_names,
+                id="ams-policy-tag-list",
+            ),
         ],
     )  # fmt: skip
     def test_real_world_shapes_parse_cleanly(
