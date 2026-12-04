@@ -4,29 +4,36 @@
 
 from __future__ import annotations
 
+from functools import cached_property
 from typing import Any, Iterator, List, Mapping
 
 from ..._utils import build_body
 from ...models import (
     AmsPolicy,
     GenericSuccessResponse,
+    Quote,
     SearchServiceTicketResponse,
     SearchServiceTicketsRequest,
     ServiceTicketCompleteRequest,
     ServiceTicketCreateRequest,
     ServiceTicketDetail,
+    ServiceTicketQuoteRequest,
     ServiceTicketUpdateRequest,
     WrittenPolicy,
 )
 from .._resource import APIResource
 
-__all__ = ["ServiceTickets"]
+__all__ = ["ServiceTicketQuotes", "ServiceTickets"]
 
 Body = Mapping[str, Any]
 
 
 class ServiceTickets(APIResource):
-    """Search, create, update and complete service tickets."""
+    """Search, get, create, update and complete service tickets, and manage their quotes."""
+
+    @cached_property
+    def quotes(self) -> ServiceTicketQuotes:
+        return ServiceTicketQuotes(self._http)
 
     def search(
         self, body: SearchServiceTicketsRequest | Body | None = None, /, **filters: Any
@@ -50,6 +57,14 @@ class ServiceTickets(APIResource):
             items_key="serviceTickets",
             item_type=ServiceTicketDetail,
             page_size=100,
+        )
+
+    def get(self, ticket_id: int) -> ServiceTicketDetail:
+        """``GET /serviceTicket/service-tickets/{id}``"""
+        return self._call(
+            "service_tickets.get",
+            path_params={"ticket_id": ticket_id},
+            cast_to=ServiceTicketDetail,
         )
 
     def create(
@@ -115,4 +130,58 @@ class ServiceTickets(APIResource):
             "service_tickets.list_ams_policies",
             path_params={"ticket_id": ticket_id},
             cast_to=List[AmsPolicy],
+        )
+
+
+class ServiceTicketQuotes(APIResource):
+    """``client.service_tickets.quotes``"""
+
+    def list(self, ticket_id: int) -> list[Quote]:
+        """``GET /serviceTicket/service-tickets/{id}/quotes``"""
+        return self._call(
+            "service_tickets.quotes.list",
+            path_params={"ticket_id": ticket_id},
+            cast_to=List[Quote],
+        )
+
+    def create(
+        self,
+        ticket_id: int,
+        body: ServiceTicketQuoteRequest | Body | None = None,
+        /,
+        **fields: Any,
+    ) -> GenericSuccessResponse:
+        """Add a quote (``carrier_id``, ``product_line_id``, ``items``, ``premium``).
+        ``POST /serviceTicket/service-tickets/{id}/quote``"""
+        payload = build_body(ServiceTicketQuoteRequest, body, fields)
+        return self._call(
+            "service_tickets.quotes.create",
+            path_params={"ticket_id": ticket_id},
+            body=payload,
+            cast_to=GenericSuccessResponse,
+        )
+
+    def update(
+        self,
+        ticket_id: int,
+        quote_id: int,
+        body: ServiceTicketQuoteRequest | Body | None = None,
+        /,
+        **fields: Any,
+    ) -> GenericSuccessResponse:
+        """``PUT /serviceTicket/service-tickets/{id}/quote/{quoteId}``"""
+        payload = build_body(ServiceTicketQuoteRequest, body, fields)
+        return self._call(
+            "service_tickets.quotes.update",
+            path_params={"ticket_id": ticket_id, "quote_id": quote_id},
+            body=payload,
+            cast_to=GenericSuccessResponse,
+        )
+
+    def delete(self, ticket_id: int, quote_id: int) -> GenericSuccessResponse:
+        """``DELETE /serviceTicket/service-tickets/{id}/quote/{quoteId}``"""
+        return self._call(
+            "service_tickets.quotes.delete",
+            path_params={"ticket_id": ticket_id, "quote_id": quote_id},
+            cast_to=GenericSuccessResponse,
         )

@@ -24,7 +24,7 @@ from urllib.parse import quote
 
 from ._exceptions import ConfigurationError
 
-__all__ = ["ENDPOINTS", "Endpoint", "EndpointResolver"]
+__all__ = ["ENDPOINTS", "LEGACY_ENDPOINTS", "Endpoint", "EndpointResolver"]
 
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
@@ -134,11 +134,24 @@ ENDPOINTS: dict[str, Endpoint] = {
         "POST", "/serviceTicket/service-tickets/{ticket_id}/complete"
     ),
     "service_tickets.create": Endpoint("POST", "/serviceTicket/service-tickets/create"),
+    "service_tickets.get": Endpoint("GET", "/serviceTicket/service-tickets/{ticket_id}"),
     "service_tickets.list_ams_policies": Endpoint(
         "GET", "/serviceTicket/service-tickets/{ticket_id}/ams-policies"
     ),
     "service_tickets.list_policies": Endpoint(
         "GET", "/serviceTicket/service-tickets/{ticket_id}/policies"
+    ),
+    "service_tickets.quotes.create": Endpoint(
+        "POST", "/serviceTicket/service-tickets/{ticket_id}/quote"
+    ),
+    "service_tickets.quotes.delete": Endpoint(
+        "DELETE", "/serviceTicket/service-tickets/{ticket_id}/quote/{quote_id}"
+    ),
+    "service_tickets.quotes.list": Endpoint(
+        "GET", "/serviceTicket/service-tickets/{ticket_id}/quotes"
+    ),
+    "service_tickets.quotes.update": Endpoint(
+        "PUT", "/serviceTicket/service-tickets/{ticket_id}/quote/{quote_id}"
     ),
     "service_tickets.search": Endpoint("POST", "/serviceTicket/service-tickets/list"),
     "service_tickets.update": Endpoint("PUT", "/serviceTicket/service-tickets/{ticket_id}"),
@@ -208,6 +221,24 @@ ENDPOINTS: dict[str, Endpoint] = {
     "vendor.policies.create": Endpoint("POST", "/vendor/policies/create"),
     "vendor.policies.update_status": Endpoint("POST", "/vendor/policies/update-status"),
 }
+
+
+LEGACY_ENDPOINTS: frozenset[str] = frozenset(
+    endpoint_id for endpoint_id in ENDPOINTS if endpoint_id.startswith("vendor.")
+)
+"""Registered endpoints that AgencyZoom's published OpenAPI spec no longer lists.
+
+AgencyZoom dropped every ``client.vendor`` endpoint from its spec on 2026-12-04.
+They may still work (partner-only APIs are often unlisted rather than removed), so
+the SDK keeps them but warns with ``DeprecationWarning`` on each call. They will be
+removed in a future release.
+"""
+
+LEGACY_WARNING = (
+    "{endpoint_id} is deprecated: AgencyZoom no longer lists this endpoint in its "
+    "published API spec (since 2026-12-04), so it may stop working. It will be removed "
+    "from agencyzoom-sdk in a future release."
+)
 
 
 def placeholders(path: str) -> frozenset[str]:

@@ -8,7 +8,7 @@ An **unofficial**, fully-typed Python client for the [AgencyZoom REST API](https
 
 > Not affiliated with or endorsed by AgencyZoom or Vertafore.
 
-- **All 139 endpoints** across 17 API groups. A test checks this against the OpenAPI spec.
+- **All 122 endpoints** in AgencyZoom's published OpenAPI spec, across 17 API groups. A test checks this against the spec. (The 22 `client.vendor` endpoints AgencyZoom stopped publishing are still included, but deprecated.)
 - **Ready for API versions**: move to `v2` with one argument, or move single endpoints without a new SDK release.
 - **Sync and async** clients with an identical API (`AgencyZoom` / `AsyncAgencyZoom`).
 - **Typed models** for all 230+ schemas (Pydantic v2), with snake_case attributes and full editor autocomplete.
@@ -171,7 +171,7 @@ AgencyZoom()                                              # from environment var
 | --- | --- |
 | `AGENCYZOOM_USERNAME` / `AGENCYZOOM_PASSWORD` | Login credentials |
 | `AGENCYZOOM_TOKEN` | Existing JWT, instead of username/password |
-| `AGENCYZOOM_API_TOKEN` | `X-Api-Token`, needed only by `client.policies.create` and the `client.vendor` `batch_*` methods |
+| `AGENCYZOOM_API_TOKEN` | `X-Api-Token`, needed only by `client.policies.create` and the deprecated `client.vendor` `batch_*` methods |
 | `AGENCYZOOM_BASE_URL` | API host (default `https://api.agencyzoom.com`) |
 | `AGENCYZOOM_API_VERSION` | API version (default `v1`) |
 
@@ -451,7 +451,8 @@ Two other exceptions are raised before any request is sent: `pydantic.Validation
 | `client.opportunities` | `get`, `create`, `update`, `delete` |
 | `client.opportunities.drivers` / `.vehicles` | `list`, `get`, `create`, `update`, `delete`, `link`, `unlink` |
 | `client.tasks` | `search`, `paginate`, `get`, `create`, `update`, `delete`, `batch_delete`, `complete`, `reopen` |
-| `client.service_tickets` | `search`, `paginate`, `create`, `update`, `complete`, `list_policies`, `list_ams_policies` |
+| `client.service_tickets` | `search`, `paginate`, `get`, `create`, `update`, `complete`, `list_policies`, `list_ams_policies` |
+| `client.service_tickets.quotes` | `list`, `create`, `update`, `delete` |
 | `client.email_threads` | `search`, `get_messages`, `mark_unread`, `delete`, `delete_message` |
 | `client.text_threads` | `search`, `get_messages`, `list_producers`, `mark_unread`, `delete` |
 | `client.life_health` | `search`, `paginate` |
@@ -466,6 +467,8 @@ Two other exceptions are raised before any request is sent: `pydantic.Validation
 | `client.vendor.leads` | `create`, `create_commercial`, `delete`, `mark_sold`, `batch_create`\*, `batch_create_commercial`\*, `batch_delete`\*, `batch_mark_sold`\* |
 | `client.vendor.leads.quotes` | `create`, `delete`, `batch_create`\*, `batch_delete`\* |
 | `client.vendor.policies` | `create`, `update_status`, `batch_create`\*, `batch_update_status`\*, `batch_delete`\* |
+
+> **Deprecated:** AgencyZoom removed the `client.vendor` endpoints from its published API spec on 2026-12-04. They may still work, so the SDK keeps them, but every call emits a `DeprecationWarning` and they will be removed in a future release. Avoid them in new code.
 
 `client.vendor` addresses records by the vendor's own string IDs (`vendor_lead_id="crm-123"`) rather than AgencyZoom's integer IDs. Methods marked \* call AgencyZoom's enterprise endpoints, which also need an `X-Api-Token`: pass `api_token=` to the method or the client, or set `AGENCYZOOM_API_TOKEN`.
 

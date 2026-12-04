@@ -203,6 +203,7 @@ class AgencyZoom:
 
     @cached_property
     def vendor(self) -> Vendor:
+        """Deprecated: AgencyZoom no longer publishes the vendor endpoints; each call warns."""
         return Vendor(self._http)
 
     # ------------------------------------------------------------------ flexibility

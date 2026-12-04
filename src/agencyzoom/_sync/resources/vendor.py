@@ -2,6 +2,11 @@
 # Do not edit: change the async source and regenerate.
 """Vendor integrations: ``client.vendor``.
 
+.. deprecated:: 0.4.0
+    AgencyZoom removed these endpoints from its published OpenAPI spec on
+    2026-12-04. They are kept because they may still work, but every call emits a
+    ``DeprecationWarning`` and ``client.vendor`` will be removed in a future release.
+
 These endpoints let a vendor sync its own records into AgencyZoom, addressing
 customers, leads, quotes and policies by the vendor's own string IDs
 (``vendorCustomerId``, ``vendorLeadId``, ...) instead of AgencyZoom's integer IDs.
@@ -58,7 +63,10 @@ def _delete_contact(delete_contact: bool | None) -> dict[str, Any]:
 
 
 class Vendor(APIResource):
-    """Sync a vendor's customers, leads, quotes and policies by the vendor's own IDs."""
+    """Sync a vendor's customers, leads, quotes and policies by the vendor's own IDs.
+
+    Deprecated: AgencyZoom no longer publishes these endpoints; each call warns.
+    """
 
     @cached_property
     def customers(self) -> VendorCustomers:

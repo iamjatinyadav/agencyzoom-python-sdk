@@ -84,7 +84,8 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 # Generated from the OpenAPI spec: field descriptions are long and names mirror the API.
-"src/agencyzoom/models/_generated.py" = ["E501", "N815", "RUF001", "RUF002", "RUF003", "UP006", "UP007", "UP035", "UP045"]
+# _legacy.py holds models copied from an earlier generated version.
+"src/agencyzoom/models/{_generated,_legacy}.py" = ["E501", "N815", "RUF001", "RUF002", "RUF003", "UP006", "UP007", "UP035", "UP045"]
 # Generated from _async/: `yield from` is not available in async generators.
 "src/agencyzoom/_sync/**" = ["UP028"]
 "tests/**" = ["B011"]
@@ -98,7 +99,7 @@ plugins = ["pydantic.mypy"]
 files = ["src/agencyzoom"]
 
 [[tool.mypy.overrides]]
-module = "agencyzoom.models._generated"
+module = ["agencyzoom.models._generated", "agencyzoom.models._legacy"]
 disable_error_code = ["assignment"]
 
 [tool.pytest.ini_options]

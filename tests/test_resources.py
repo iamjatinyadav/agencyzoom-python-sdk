@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import warnings
 
 import httpx
 import pytest
@@ -183,8 +184,46 @@ def test_batch_delete_tasks(api: respx.MockRouter, client: AgencyZoom) -> None:
 
 
 # ------------------------------------------------------------------- vendor
+# AgencyZoom dropped the vendor endpoints from its spec; client.vendor is deprecated.
+
+ignore_deprecation = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
 
+def test_vendor_calls_warn_deprecated_at_the_callers_line(
+    api: respx.MockRouter, client: AgencyZoom
+) -> None:
+    api.post("/v1/api/vendor/policies/update-status").mock(
+        return_value=httpx.Response(200, json={"result": True})
+    )
+    with pytest.warns(DeprecationWarning, match=r"vendor\.policies\.update_status is deprecated"):
+        client.vendor.policies.update_status("P-1", 2)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        client.vendor.policies.update_status("P-1", 2)
+    assert [w.filename for w in caught] == [__file__]
+
+
+async def test_async_vendor_calls_warn_deprecated_at_the_callers_line(
+    api: respx.MockRouter,
+) -> None:
+    api.delete("/v1/api/vendor/customers/C-1").mock(
+        return_value=httpx.Response(200, json={"result": True})
+    )
+    async with AsyncAgencyZoom(token=make_jwt(), base_url=BASE_URL) as client:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            await client.vendor.customers.delete("C-1")
+    assert [(w.category, w.filename) for w in caught] == [(DeprecationWarning, __file__)]
+
+
+def test_non_vendor_calls_do_not_warn(api: respx.MockRouter, client: AgencyZoom) -> None:
+    api.delete("/v1/api/tasks/7").mock(return_value=httpx.Response(200, json={"result": True}))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        client.tasks.delete(7)
+
+
+@ignore_deprecation
 def test_vendor_ids_are_strings_encoded_as_one_segment(
     api: respx.MockRouter, client: AgencyZoom
 ) -> None:
@@ -195,12 +234,14 @@ def test_vendor_ids_are_strings_encoded_as_one_segment(
     assert route.call_count == 1
 
 
+@ignore_deprecation
 @pytest.mark.parametrize("bad", ["", " ", ".", "..", "a\nb", None, True, 1.5])
 def test_vendor_ids_reject_unsafe_values(client: AgencyZoom, bad: object) -> None:
     with pytest.raises(ValueError, match="vendor_customer_id"):
         client.vendor.customers.delete(bad)  # type: ignore[arg-type]
 
 
+@ignore_deprecation
 def test_vendor_mark_sold_shapes_body_and_parses_response(
     api: respx.MockRouter, client: AgencyZoom
 ) -> None:
@@ -219,6 +260,7 @@ def test_vendor_mark_sold_shapes_body_and_parses_response(
     assert (result.vendor_customer_id, result.lead_source_id) == ("C-1", 3)
 
 
+@ignore_deprecation
 def test_vendor_batch_methods_send_api_token(api: respx.MockRouter) -> None:
     route = api.post("/v1/api/vendor/enterprise/leads/batch-delete").mock(
         return_value=httpx.Response(200, json={"result": True})
@@ -231,12 +273,14 @@ def test_vendor_batch_methods_send_api_token(api: respx.MockRouter) -> None:
     assert route.calls[1].request.headers["X-Api-Token"] == "override"
 
 
+@ignore_deprecation
 def test_vendor_batch_methods_require_api_token(api: respx.MockRouter, client: AgencyZoom) -> None:
     with pytest.raises(ConfigurationError, match=r"vendor\.policies\.batch_delete requires an API"):
         client.vendor.policies.batch_delete(["P-1"])
     assert not api.calls
 
 
+@ignore_deprecation
 def test_vendor_single_record_methods_do_not_need_api_token(
     api: respx.MockRouter, client: AgencyZoom
 ) -> None:
@@ -248,6 +292,7 @@ def test_vendor_single_record_methods_do_not_need_api_token(
     assert "X-Api-Token" not in route.calls[0].request.headers
 
 
+@ignore_deprecation
 async def test_async_vendor_batch_create(api: respx.MockRouter) -> None:
     route = api.post("/v1/api/vendor/enterprise/customers/batch-create").mock(
         return_value=httpx.Response(200, json={"result": True})
@@ -260,3 +305,41 @@ async def test_async_vendor_batch_create(api: respx.MockRouter) -> None:
             {"vendorCustomerId": "C-1", "agentId": 4, "email": "a@b.c", "firstname": "Ada"}
         ]
     }
+
+
+# ------------------------------------------------------------------- service ticket quotes
+
+
+def test_service_ticket_get(api: respx.MockRouter, client: AgencyZoom) -> None:
+    api.get("/v1/api/serviceTicket/service-tickets/12").mock(
+        return_value=httpx.Response(200, json={"id": 12, "subject": "Renewal"})
+    )
+    ticket = client.service_tickets.get(12)
+    assert (ticket.id, ticket.subject) == (12, "Renewal")
+
+
+def test_service_ticket_quotes_round_trip(api: respx.MockRouter, client: AgencyZoom) -> None:
+    ok = httpx.Response(200, json={"result": True})
+    listed = api.get("/v1/api/serviceTicket/service-tickets/12/quotes").mock(
+        return_value=httpx.Response(200, json=[{"id": 5, "premium": 300}])
+    )
+    created = api.post("/v1/api/serviceTicket/service-tickets/12/quote").mock(return_value=ok)
+    updated = api.put("/v1/api/serviceTicket/service-tickets/12/quote/5").mock(return_value=ok)
+    deleted = api.delete("/v1/api/serviceTicket/service-tickets/12/quote/5").mock(return_value=ok)
+
+    quotes = client.service_tickets.quotes.list(12)
+    client.service_tickets.quotes.create(12, carrier_id=1, product_line_id=2, items=1, premium=300)
+    client.service_tickets.quotes.update(
+        12, 5, {"carrierId": 1, "productLineId": 2, "items": 2, "premium": 350}
+    )
+    client.service_tickets.quotes.delete(12, 5)
+
+    assert [(q.id, q.premium) for q in quotes] == [(5, 300)]
+    assert body(created) == {"carrierId": 1, "productLineId": 2, "items": 1, "premium": 300}
+    assert body(updated) == {"carrierId": 1, "productLineId": 2, "items": 2, "premium": 350}
+    assert listed.call_count == deleted.call_count == 1
+
+
+def test_service_ticket_quote_requires_spec_fields(client: AgencyZoom) -> None:
+    with pytest.raises(ValidationError, match="premium"):
+        client.service_tickets.quotes.create(12, carrier_id=1, product_line_id=2, items=1)

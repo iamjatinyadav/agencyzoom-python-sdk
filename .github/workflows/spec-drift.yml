@@ -6,12 +6,29 @@ name: Spec drift
 # * Spec unchanged -> regenerate models and run the spec tests: they must pass.
 # * Spec changed   -> fail, so GitHub emails you that AgencyZoom changed its API.
 #   Then locally: make spec-update && make generate && make test
+#
+# The weekly schedule is what notices upstream changes. Pushes and pull requests only
+# run it when they touch files that depend on the spec, so an AgencyZoom change
+# doesn't turn unrelated commits red.
 on:
   schedule:
     - cron: "17 6 * * 1"   # every Monday 06:17 UTC
   push:
     branches: [main]
+    paths: &spec-paths
+      - openapi/**
+      - scripts/fetch_spec.py
+      - scripts/generate_models.py
+      - src/agencyzoom/_endpoints.py
+      - src/agencyzoom/models/**
+      - src/agencyzoom/_async/resources/**
+      - tests/test_endpoint_coverage.py
+      - tests/test_contracts.py
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/spec-drift.yml
   pull_request:
+    paths: *spec-paths
   workflow_dispatch:
 
 jobs:

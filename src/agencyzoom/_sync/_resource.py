@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from typing import Any, Iterator, List, Mapping, TypeVar, overload
 
+from .._endpoints import LEGACY_ENDPOINTS, LEGACY_WARNING
 from .._exceptions import APIResponseError, ConfigurationError
 from .._utils import PreparedFile, parse_response
 from ._http import HTTPClient
@@ -75,6 +77,11 @@ class APIResource:
         authenticated: bool = True,
         cache: bool = False,
     ) -> Any:
+        if endpoint_id in LEGACY_ENDPOINTS:
+            # stacklevel 3: _call -> the public resource method -> the caller's code.
+            warnings.warn(
+                LEGACY_WARNING.format(endpoint_id=endpoint_id), DeprecationWarning, stacklevel=3
+            )
         return self._http.call(
             endpoint_id,
             path_params=path_params,

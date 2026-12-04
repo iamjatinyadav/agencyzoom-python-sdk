@@ -77,7 +77,7 @@ but always reject malformed pagination envelopes and signal incomplete exports.
 
 ### 3.1 AgencyZoom updated its API spec
 
-You'll usually find out from the **Spec drift** workflow, which checks the live spec every Monday and on every push, and fails (GitHub emails you) when it changes.
+You'll usually find out from the **Spec drift** workflow, which checks the live spec every Monday, and fails (GitHub emails you) when it changes. It also runs on pushes and pull requests that touch spec-related files (the spec pin, generator, models, registry, resources or spec tests), but not on unrelated changes.
 
 ```bash
 cp openapi/agencyzoom.yaml /tmp/old-spec.yaml   # if you have the previous copy
@@ -91,7 +91,12 @@ git add openapi/agencyzoom.yaml.sha256 src/  # commit the new pin and regenerate
 `tests/test_endpoint_coverage.py` then tells you exactly what's left to do:
 
 - **"Spec endpoints missing from the registry"**: a new endpoint. See §3.2.
-- **"Registry endpoints not in the spec"**: an endpoint was removed or renamed. Keep it if it still works (deprecate it in the CHANGELOG), or remove the method and its registry entry in a major release.
+- **"Registry endpoints not in the spec"**: an endpoint was removed or renamed. Usually deprecate it rather than remove it, since an unlisted endpoint often still works:
+  1. Add its ID to `LEGACY_ENDPOINTS` in `_endpoints.py`. Every call then emits a `DeprecationWarning`, and the coverage and contract tests skip it. `test_legacy_endpoints_are_still_absent_from_the_spec` fails if AgencyZoom publishes it again.
+  2. `make generate` drops request models that are no longer in the spec. Copy them from the previous `_generated.py` into `models/_legacy.py` so the method keeps working.
+  3. Note the deprecation in the CHANGELOG and README. Remove the method, registry entry and legacy models in a later release.
+
+  Example: the `client.vendor` endpoints, removed from the spec on 2026-12-04.
 
 Read the changelog at the top of the spec (`info.description`) for behaviour changes such as new rate limits. Update `DEFAULT_RATE_LIMIT_PER_MINUTE` in `_config.py` if the limit changed.
 
@@ -149,7 +154,7 @@ make test-all
 
 | Suite | What it guarantees |
 | --- | --- |
-| `test_endpoint_coverage.py` | Registry == spec (139 endpoints); every ID is used; path params match placeholders; every ID maps to a public method |
+| `test_endpoint_coverage.py` | Registry == spec (122 endpoints) + `LEGACY_ENDPOINTS` (22); every ID is used; path params match placeholders; every ID maps to a public method |
 | `test_auth.py` | Lazy login, refresh, 401 recovery, fallback to login, single-flight under concurrency |
 | `test_transport.py` | Retry rules, backoff, `Retry-After`, error mapping, cache, headers |
 | `test_hardening.py` | Credential redirects, account changes, session races, cache isolation, strict validation and failed exports |

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from agencyzoom import ENDPOINTS, AgencyZoom
-from agencyzoom._endpoints import placeholders
+from agencyzoom._endpoints import LEGACY_ENDPOINTS, placeholders
 
 from .conftest import make_jwt
 
@@ -41,8 +41,14 @@ def spec_operations() -> set[tuple[str, str]]:
     }
 
 
+def operation(endpoint_id: str) -> tuple[str, str]:
+    endpoint = ENDPOINTS[endpoint_id]
+    return endpoint.method, normalise(SPEC_ROOT + endpoint.path)
+
+
 def registry_operations() -> set[tuple[str, str]]:
-    return {(e.method, normalise(SPEC_ROOT + e.path)) for e in ENDPOINTS.values()}
+    """Every registered endpoint except the deprecated ones the spec no longer lists."""
+    return {operation(e) for e in ENDPOINTS if e not in LEGACY_ENDPOINTS}
 
 
 def resource_calls() -> list[tuple[str, set[str] | None]]:
@@ -94,7 +100,15 @@ def test_registry_matches_the_spec_exactly() -> None:
         f"Spec endpoints missing from the registry: {sorted(spec - registry)}"
     )
     assert not registry - spec, f"Registry endpoints not in the spec: {sorted(registry - spec)}"
-    assert len(ENDPOINTS) == len(spec) == 139
+    assert len(spec) == 122
+    assert len(ENDPOINTS) == len(spec) + len(LEGACY_ENDPOINTS) == 144
+
+
+@requires_spec
+def test_legacy_endpoints_are_still_absent_from_the_spec() -> None:
+    """If AgencyZoom publishes a deprecated endpoint again, un-deprecate it."""
+    back = sorted(e for e in LEGACY_ENDPOINTS if operation(e) in spec_operations())
+    assert not back, f"Back in the spec, remove from LEGACY_ENDPOINTS: {back}"
 
 
 def test_every_registered_endpoint_is_used_and_every_used_one_is_registered() -> None:

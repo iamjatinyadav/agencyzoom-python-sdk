@@ -6,6 +6,24 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+- `client.service_tickets.get(ticket_id)`: fetch one service ticket (`ServiceTicketDetail`).
+- `client.service_tickets.quotes`: `list`, `create`, `update` and `delete` quotes on a service
+  ticket. Request model: `ServiceTicketQuoteRequest`.
+
+### Deprecated
+- `client.vendor` (all 22 methods). AgencyZoom removed the vendor endpoints from its published
+  OpenAPI spec on 2026-12-04. The methods still send the same requests, because the endpoints may
+  still work, but every call now emits a `DeprecationWarning`. They will be removed in a future
+  release. Their request models (`VendorLeadCreateRequest`, ...) are kept in `agencyzoom.models`.
+
+### Changed
+- Pinned AgencyZoom's updated spec (122 endpoints, 233 schemas).
+- The Spec drift workflow no longer runs on every push and pull request, only on those that touch
+  spec-related files. The weekly scheduled run still reports upstream changes.
+
 ## [0.3.1] - 2026-12-04
 
 ### Fixed

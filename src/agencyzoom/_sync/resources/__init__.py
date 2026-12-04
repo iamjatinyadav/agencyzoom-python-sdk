@@ -20,7 +20,7 @@ from .misc import (
 from .opportunities import Drivers, Opportunities, Vehicles
 from .pipelines import Pipelines
 from .policies import Policies
-from .service_tickets import ServiceTickets
+from .service_tickets import ServiceTicketQuotes, ServiceTickets
 from .settings import Settings
 from .tasks import Tasks
 from .threads import EmailThreads, TextThreads
@@ -52,6 +52,7 @@ __all__ = [
     "Pipelines",
     "Policies",
     "Profile",
+    "ServiceTicketQuotes",
     "ServiceTickets",
     "Settings",
     "Tasks",

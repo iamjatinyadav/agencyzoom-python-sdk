@@ -18,7 +18,7 @@ from .misc import (
 from .opportunities import AsyncDrivers, AsyncOpportunities, AsyncVehicles
 from .pipelines import AsyncPipelines
 from .policies import AsyncPolicies
-from .service_tickets import AsyncServiceTickets
+from .service_tickets import AsyncServiceTicketQuotes, AsyncServiceTickets
 from .settings import AsyncSettings
 from .tasks import AsyncTasks
 from .threads import AsyncEmailThreads, AsyncTextThreads
@@ -49,6 +49,7 @@ __all__ = [
     "AsyncPipelines",
     "AsyncPolicies",
     "AsyncProfile",
+    "AsyncServiceTicketQuotes",
     "AsyncServiceTickets",
     "AsyncSettings",
     "AsyncTasks",

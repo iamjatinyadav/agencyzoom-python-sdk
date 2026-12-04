@@ -16,6 +16,7 @@ import pytest
 import respx
 
 from agencyzoom import ENDPOINTS, AgencyZoom, AsyncAgencyZoom
+from agencyzoom._endpoints import LEGACY_ENDPOINTS
 from agencyzoom.models import AgencyZoomModel
 
 from .conftest import BASE_URL
@@ -179,7 +180,8 @@ def assert_request(
         assert request.headers["Authorization"] == "Bearer sample-token"
 
 
-@pytest.mark.parametrize("endpoint_id", sorted(ENDPOINTS))
+# Deprecated endpoints are no longer in the spec; tests/test_resources.py covers them.
+@pytest.mark.parametrize("endpoint_id", sorted(set(ENDPOINTS) - LEGACY_ENDPOINTS))
 @pytest.mark.parametrize("mode", ["sync", "async"])
 async def test_public_endpoint_wire_contract(
     api: respx.MockRouter, spec: dict[str, Any], endpoint_id: str, mode: str
